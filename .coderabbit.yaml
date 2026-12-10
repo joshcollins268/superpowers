@@ -54,6 +54,20 @@
 #     prior review to be incremental against, and a bare `review` has been observed
 #     answering "no files to review" in a reply that reads affirmative. Ask for
 #     `@coderabbitai full review`, alone in its own comment.
+#   * DO NOT SET `pre_merge_checks.override_requested_reviewers_only`. It restricts the
+#     "ignore failed checks" control to REQUESTED REVIEWERS, and GitHub does not permit a
+#     PR author to be a requested reviewer on their own PR. This org has ONE member, so the
+#     eligible set is EMPTY and an `error`-mode pre-merge check would be permanently
+#     unclearable by anyone. It was set on 2026-08-11 and removed on 2026-08-13; this
+#     bullet exists because removing a key leaves no trace of WHY, and the next reader of
+#     the schema sees a useful-looking option. Same unsatisfiable-gate shape as
+#     `required_approving_review_count: 1` with no second human: it does not protect the
+#     repo, it trains whoever holds admin to reach for `--admin`, and an override reflex is
+#     the thing the gate was meant to end.
+#     The hole this leaves is real and named: an author can clear their own failed
+#     pre-merge check. It is inert while no pre-merge check runs in `error` mode. Re-enable
+#     the moment EITHER becomes true — a second org member exists, or an error-mode check
+#     is configured with a documented break-glass path.
 #
 # Provenance: adopted estate-wide from the msm-infra config reasoned out on PR #51
 # (`chore/coderabbit-on-demand`). Tracker: msm-infra#52.
@@ -188,6 +202,25 @@ reviews:
     # is: this file outranks the Organization UI, and a default that the whole workflow
     # depends on should not be inherited silently.
     drafts: false
+
+    # BASELINE: auto_review.labels
+    #
+    # THE `no-coderabbit` LABEL IS THE OPT-OUT, AND THIS KEY IS WHAT MAKES IT ONE. A label
+    # starting with `!` is a negative match: with `enabled: true`, CodeRabbit auto-reviews
+    # every PR EXCEPT one carrying it. Quoted on purpose — unquoted, `!no-coderabbit` is a
+    # YAML tag, not a string.
+    #
+    # Before this key the label stopped only our own coderabbit-trigger request; CodeRabbit's
+    # auto-review never read it, so marking a labelled draft ready still bought a review
+    # (claude-config#459 reviewed, #462 started, both 2026-12-09/10). The other opt-out,
+    # `@coderabbitai ignore` in the PR description, is NOT relied on: on identical configs it
+    # stopped the review on msm-skills#463 and #469 and did not on claude-config#459 or #462.
+    # Whatever decides that lives outside this file, so the label is the one opt-out a repo
+    # config can guarantee.
+    #
+    # It governs AUTOMATIC reviews only. An explicit `@coderabbitai full review` on a labelled
+    # PR is a separate request, and unlabelled PRs keep the one review at ready above.
+    labels: ["!no-coderabbit"]
 
     # BASELINE: auto_pause_after_reviewed_commits
     #
